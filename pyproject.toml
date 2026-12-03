@@ -31,3 +31,14 @@ dev = [
     "pytest-django>=4.14.0",
     "ruff>=0.17.4",
 ]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "core.settings"
+python_files = ["test_*.py", "tests.py"]
+
+[tool.ruff]
+extend-exclude = ["migrations"]
+
+[tool.ruff.lint]
+# RUF012 flags normal Django class attributes (Meta, admin options, etc.).
+ignore = ["RUF012"]

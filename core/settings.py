@@ -45,17 +45,13 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     # Project apps
     "apps.accounts",
-    "apps.journals",
-    "apps.chats",
-    "apps.safety",
-    "apps.privacy",
-    "apps.voice",
-    "apps.drawing",
-    "apps.mood",
-    "apps.peer",
-    "apps.moderation",
-    "apps.knowledge",
     "apps.wellness",
+    "apps.chats",
+    "apps.mood",
+    "apps.safety",
+    "apps.knowledge",
+    "apps.voice",
+    "apps.privacy",
 ]
 
 ASGI_APPLICATION = "core.asgi.application"
@@ -153,3 +149,8 @@ MAILERS = {
 
 
 AUTH_USER_MODEL = "accounts.User"
+
+
+# Field-level encryption (NFR-02): Fernet key used by common.fields.EncryptedTextField.
+# Required: losing or changing this key makes existing encrypted data unreadable.
+FIELD_ENCRYPTION_KEY = os.environ["FIELD_ENCRYPTION_KEY"]
