@@ -18,6 +18,7 @@ dependencies = [
     "drf-spectacular>=0.30.0",
     "pgvector>=0.5.1",
     "psycopg[binary]>=3.3.8",
+    "python-dotenv>=1.2.4",
     "sendgrid>=6.12.5",
 ]
 
