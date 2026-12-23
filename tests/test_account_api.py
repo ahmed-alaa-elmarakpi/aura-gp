@@ -130,11 +130,12 @@ def test_change_password_wrong_old_or_weak_new(api):
         {"old_password": "wrong", "new_password": "An0ther-Strong-Pass!"},
         format="json",
     ).status_code == 400
-    assert api.post(
+    r = api.post(
         "/api/auth/change-password/",
         {"old_password": PASSWORD, "new_password": "12345678"},
         format="json",
-    ).status_code == 400
+    )
+    assert r.status_code == 400 and "new_password" in r.json()["error"]["details"]
 
 
 # ---- profile -------------------------------------------------------------

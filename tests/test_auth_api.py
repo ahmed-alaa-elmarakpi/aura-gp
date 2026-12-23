@@ -47,19 +47,20 @@ def test_signup_duplicate_email_case_insensitive(client, db):
     client.post(SIGNUP, GOOD, format="json")
     r = client.post(SIGNUP, {**GOOD, "email": "SOHILA@example.com"}, format="json")
     assert r.status_code == 400
-    assert "email" in r.data
+    assert "email" in r.json()["error"]["details"]
 
 
 @pytest.mark.parametrize("age", [15, 121])
 def test_signup_age_bounds(client, db, age):
     r = client.post(SIGNUP, {**GOOD, "age": age}, format="json")
     assert r.status_code == 400
-    assert "age" in r.data
+    assert "age" in r.json()["error"]["details"]
 
 
 def test_signup_weak_password_rejected(client, db):
     r = client.post(SIGNUP, {**GOOD, "password": "12345678"}, format="json")
     assert r.status_code == 400
+    assert "password" in r.json()["error"]["details"]
 
 
 def test_login_success(client, db):

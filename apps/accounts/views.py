@@ -1,5 +1,6 @@
 from django.db import transaction
 from rest_framework import generics, status, viewsets
+from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
@@ -53,14 +54,7 @@ class LoginView(AuthThrottleMixin, APIView):
 
     def post(self, request):
         serializer = LoginSerializer(data=request.data, context={"request": request})
-        if not serializer.is_valid():
-            non_field = serializer.errors.get("non_field_errors", [])
-            if any(getattr(e, "code", None) == "authentication" for e in non_field):
-                return Response(
-                    {"detail": "Invalid email or password."},
-                    status=status.HTTP_401_UNAUTHORIZED,
-                )
-            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        serializer.is_valid(raise_exception=True)
         user = serializer.validated_data["user"]
         return Response({"user": UserSerializer(user).data, "tokens": issue_tokens(user)})
 
@@ -83,10 +77,7 @@ class LogoutView(APIView):
                 raise TokenError("Token does not belong to this user.")
             token.blacklist()
         except TokenError:
-            return Response(
-                {"detail": "Invalid or expired refresh token."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+            raise ValidationError({"refresh": ["Invalid or expired refresh token."]}) from None
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 

@@ -25,3 +25,6 @@ urlpatterns = [
 ]
 
 urlpatterns += staticfiles_urlpatterns()
+
+handler404 = "common.views.api_not_found"
+handler500 = "common.views.api_server_error"

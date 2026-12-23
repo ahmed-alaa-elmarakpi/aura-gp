@@ -1,9 +1,11 @@
 from django.contrib.auth import authenticate, get_user_model
 from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.validators import RegexValidator
 from django.db import transaction
 from rest_framework import serializers
 from rest_framework_simplejwt.tokens import RefreshToken
+from common.exceptions import InvalidCredentials
 from .models import AssessmentResponse, DynamicProfile, TrustedContact
 
 User = get_user_model()
@@ -22,12 +24,14 @@ class UserSerializer(serializers.ModelSerializer):
 
 
 class SignUpSerializer(serializers.ModelSerializer):
+    # Passwords are never returned. `role` is deliberately not accepted here,
+    # so nobody can sign up as an admin.
     password = serializers.CharField(write_only=True, style={"input_type": "password"})
 
     class Meta:
         model = User
         fields = ["full_name", "email", "age", "password"]
-        extra_kwargs = {"email": {"validators": []}}
+        extra_kwargs = {"email": {"validators": []}}  # uniqueness checked below
 
     def validate_email(self, value):
         value = User.objects.normalize_email(value).lower()
@@ -36,11 +40,15 @@ class SignUpSerializer(serializers.ModelSerializer):
         return value
 
     def validate(self, attrs):
+        # Run the configured password validators with the user's own details.
         candidate = User(
             email=attrs.get("email"),
             full_name=attrs.get("full_name", ""),
         )
-        validate_password(attrs["password"], user=candidate)
+        try:
+            validate_password(attrs["password"], user=candidate)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError({"password": list(exc.messages)}) from exc
         return attrs
 
     def create(self, validated_data):
@@ -57,10 +65,10 @@ class LoginSerializer(serializers.Serializer):
             email=attrs["email"].lower(),
             password=attrs["password"],
         )
+        # Same message for unknown email, wrong password and inactive account,
+        # so the response doesn't reveal which accounts exist.
         if user is None:
-            raise serializers.ValidationError(
-                "Invalid email or password.", code="authentication"
-            )
+            raise InvalidCredentials()
         attrs["user"] = user
         return attrs
 
@@ -83,7 +91,10 @@ class ChangePasswordSerializer(serializers.Serializer):
         return value
 
     def validate(self, attrs):
-        validate_password(attrs["new_password"], user=self.context["request"].user)
+        try:
+            validate_password(attrs["new_password"], user=self.context["request"].user)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError({"new_password": list(exc.messages)}) from exc
         return attrs
 
 
