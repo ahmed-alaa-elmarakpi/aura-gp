@@ -23,6 +23,7 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/v1/", include("apps.accounts.urls")),
     path("api/v1/wellness/", include("apps.wellness.urls")),
+    path("api/v1/mood/", include("apps.mood.urls")),
 ]
 
 urlpatterns += staticfiles_urlpatterns()
