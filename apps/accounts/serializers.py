@@ -143,8 +143,8 @@ class AssessmentBulkSerializer(serializers.Serializer):
 
 
 phone_validator = RegexValidator(
-    r"^\+?[0-9\s\-()]{5,30}$",
-    "Enter a valid phone number (digits, spaces, -, (), optional leading +).",
+    r"^(?!.* {2})(?=.{5,30}\Z)\+?(?:[ ()]*[0-9]){5,}[ ()]*\Z",
+    "Enter a valid phone number (at least 5 digits, no consecutive spaces, () and optional leading +).",
 )
 
 

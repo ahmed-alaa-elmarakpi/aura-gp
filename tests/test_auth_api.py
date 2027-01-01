@@ -3,9 +3,9 @@ from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from rest_framework.test import APIClient
 
-SIGNUP = "/api/auth/signup/"
-LOGIN = "/api/auth/login/"
-REFRESH = "/api/auth/token/refresh/"
+SIGNUP = "/api/v1/auth/signup/"
+LOGIN = "/api/v1/auth/login/"
+REFRESH = "/api/v1/auth/token/refresh/"
 
 User = get_user_model()
 GOOD = {
