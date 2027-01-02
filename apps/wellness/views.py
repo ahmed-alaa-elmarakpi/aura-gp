@@ -55,6 +55,7 @@ class ExerciseLogListCreateView(APIView):
             exercise_id=filters.validated_data.get("exercise"),
             date_from=filters.validated_data.get("date_from"),
             date_to=filters.validated_data.get("date_to"),
+            tz=filters.validated_data.get("timezone"),
         )
         paginator = StandardResultsPagination()
         page = paginator.paginate_queryset(logs, request, view=self)

@@ -1,6 +1,13 @@
+from datetime import date
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+from django.core.validators import MaxValueValidator, MinValueValidator
 from rest_framework import serializers
 from .models import UserExerciseLog, WellnessDomain, WellnessExercise
 
+# Keeps date arithmetic and time zone conversion far from the calendar limits.
+MIN_FILTER_DATE = date(2000, 1, 1)
+MAX_FILTER_DATE = date(2100, 12, 31)
+DATE_BOUNDS = [MinValueValidator(MIN_FILTER_DATE), MaxValueValidator(MAX_FILTER_DATE)]
 
 class WellnessDomainSerializer(serializers.ModelSerializer):
     class Meta:
@@ -35,13 +42,33 @@ class WellnessExerciseDetailSerializer(WellnessExerciseSerializer):
         read_only_fields = fields
 
 
-class ExerciseFilterSerializer(serializers.Serializer):
-    """Validates the query string of GET /exercises/ (?domain=1&category=breathing)."""
+class ExerciseLogFilterSerializer(serializers.Serializer):
+    """Query string of GET /exercise-logs/.
 
-    domain = serializers.IntegerField(required=False, min_value=1)
-    category = serializers.ChoiceField(
-        choices=WellnessExercise.Category.choices, required=False
-    )
+    ?exercise=1&date_from=2026-12-01&date_to=2026-12-31&timezone=Africa/Cairo
+    The dates are calendar days in `timezone` (an IANA name, UTC if omitted).
+    """
+
+    exercise = serializers.IntegerField(required=False, min_value=1)
+    date_from = serializers.DateField(required=False, validators=DATE_BOUNDS)
+    date_to = serializers.DateField(required=False, validators=DATE_BOUNDS)
+    timezone = serializers.CharField(required=False)
+
+    def validate_timezone(self, value):
+        try:
+            return ZoneInfo(value)
+        except (ZoneInfoNotFoundError, ValueError, OSError):
+            raise serializers.ValidationError(
+                "Unknown time zone. Use an IANA name such as Africa/Cairo."
+            ) from None
+
+    def validate(self, attrs):
+        date_from, date_to = attrs.get("date_from"), attrs.get("date_to")
+        if date_from and date_to and date_from > date_to:
+            raise serializers.ValidationError(
+                {"date_from": ["date_from must not be after date_to."]}
+            )
+        return attrs
 
 class UserExerciseLogSerializer(serializers.ModelSerializer):
     """How a log is returned: the exercise comes nested, so history screens need no extra call."""
